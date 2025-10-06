@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PDF Toolkit</title>
+
+  <!-- jsPDF and PDFLib -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+  <script src="https://unpkg.com/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #2563eb;
+      --secondary: #3b82f6;
+      --bg: #f8fafc;
+      --text: #1e293b;
+      --card-bg: rgba(255,255,255,0.8);
+      --shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+
+    body {
+      margin: 0;
+      font-family: "Poppins", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Header */
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 15px 25px;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      color: white;
+      box-shadow: var(--shadow);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+
+    .top-bar h1 {
+      font-size: 1.4em;
+      letter-spacing: 1px;
+    }
+
+    .menu-icon {
+      background: none;
+      border: none;
+      font-size: 26px;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.2s;
+    }
+    .menu-icon:hover { transform: rotate(90deg); }
+
+    /* Dropdown Menu */
+    .dropdown {
+      position: relative;
+      display: inline-block;
+    }
+
+    .dropdown-content {
+      display: none;
+      position: absolute;
+      background-color: white;
+      border-radius: 8px;
+      min-width: 150px;
+      box-shadow: var(--shadow);
+      z-index: 1;
+      right: 0;
+      overflow: hidden;
+    }
+
+    .dropdown-content a {
+      color: var(--text);
+      padding: 10px 14px;
+      text-decoration: none;
+      display: block;
+      font-size: 0.95em;
+      transition: background 0.2s;
+    }
+
+    .dropdown-content a:hover {
+      background-color: #f1f5f9;
+    }
+
+    .dropdown:hover .dropdown-content {
+      display: block;
+    }
+
+    /* Home Page Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 20px;
+      padding: 25px;
+      flex: 1;
+    }
+
+    .grid button {
+      background: var(--card-bg);
+      border: none;
+      backdrop-filter: blur(8px);
+      padding: 40px 20px;
+      font-size: 1em;
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      cursor: pointer;
+      color: var(--primary);
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    .grid button:hover {
+      background: var(--primary);
+      color: white;
+      transform: translateY(-3px);
+      box-shadow: 0 6px 18px rgba(37,99,235,0.3);
+    }
+
+    h2 {
+      text-align: center;
+      margin-top: 20px;
+      color: var(--primary);
+    }
+
+    textarea, input {
+      width: 85%;
+      max-width: 400px;
+      padding: 12px;
+      margin: 10px auto;
+      display: block;
+      border-radius: 10px;
+      border: 1px solid #ccc;
+      font-family: "Poppins", sans-serif;
+      outline: none;
+      transition: 0.3s;
+    }
+
+    textarea:focus, input:focus {
+      border-color: var(--secondary);
+      box-shadow: 0 0 5px rgba(37,99,235,0.3);
+    }
+
+    button.action {
+      display: block;
+      margin: 20px auto;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      color: white;
+      border: none;
+      padding: 12px 35px;
+      font-size: 1em;
+      border-radius: 30px;
+      cursor: pointer;
+      transition: 0.3s;
+      box-shadow: var(--shadow);
+    }
+
+    button.action:hover {
+      transform: scale(1.05);
+    }
+
+    section {
+      display: none;
+      text-align: center;
+      padding-bottom: 60px;
+    }
+
+    section.active {
+      display: block;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      background: linear-gradient(90deg, var(--primary), var(--secondary));
+      padding: 10px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+
+    .bottom-nav button {
+      background: white;
+      color: var(--primary);
+      font-weight: 600;
+      margin: 0 8px;
+      border: none;
+      padding: 10px 25px;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .bottom-nav button:hover {
+      background: #eff6ff;
+    }
+
+    ul#fileList {
+      list-style: none;
+      padding: 0;
+      margin: 0 auto;
+      max-width: 400px;
+    }
+
+    ul#fileList li {
+      background: var(--card-bg);
+      margin: 10px 0;
+      padding: 10px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+
+    ul#fileList button {
+      background: var(--secondary);
+      color: white;
+      border: none;
+      padding: 6px 12px;
+      margin: 4px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    ul#fileList button:hover {
+      opacity: 0.85;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="top-bar">
+      <h1>PDF Toolkit</h1>
+      <div class="dropdown">
+        <button class="menu-icon">☰</button>
+        <div class="dropdown-content">
+          <a href="#" onclick="navigate('myFiles')">My Files</a>
+          <a href="#" onclick="privacyPolicy()">Privacy Policy</a>
+          <a href="#" onclick="leaveFeedback()">Feedback</a>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main id="homePage" class="active">
+    <div class="grid">
+      <button onclick="navigate('textToPdf')">Text to PDF</button>
+      <button onclick="navigate('imageToPdf')">Image to PDF</button>
+      <button onclick="navigate('mergePdf')">Merge PDF</button>
+      <button onclick="navigate('editPdf')">Edit PDF</button>
+      <button onclick="navigate('myFiles')">My Files</button>
+      <button onclick="navigate('receiptMaker')">Receipt Maker</button>
+    </div>
+  </main>
+
+  <section id="textToPdf">
+    <h2>📝 Enter Text</h2>
+    <textarea id="pdfText" placeholder="Write your text here..."></textarea>
+    <button class="action" onclick="createTextPdf()">Create PDF</button>
+  </section>
+
+  <section id="imageToPdf">
+    <h2>🖼️ Select Image</h2>
+    <button class="action" onclick="document.getElementById('imageInput').click()">Choose Images</button>
+    <input type="file" accept="image/*" id="imageInput" multiple style="display:none;">
+    <button class="action" onclick="createImagePdf()">Create PDF</button>
+  </section>
+
+  <section id="mergePdf">
+    <h2>📎 Merge PDFs</h2>
+    <input type="file" id="mergeInput" accept="application/pdf" multiple />
+    <button class="action" onclick="mergeFiles()">Merge and Save</button>
+  </section>
+
+  <section id="editPdf">
+    <h2>✏️ Edit PDF</h2>
+    <input type="file" id="editPdfInput" accept="application/pdf" />
+    <textarea id="editText" placeholder="Add or modify text here..."></textarea>
+    <button class="action" onclick="editPdf()">Apply Edit</button>
+  </section>
+
+  <section id="myFiles">
+    <h2>📂 My Files</h2>
+    <ul id="fileList"></ul>
+  </section>
+
+  <section id="receiptMaker">
+    <h2>🧾 Receipt Maker</h2>
+    <form id="receiptForm">
+      <input type="text" placeholder="Date" id="r_date" required>
+      <input type="text" placeholder="Customer Name" id="r_name" required>
+      <input type="text" placeholder="Item Description" id="r_item" required>
+      <input type="number" placeholder="Quantity" id="r_qty" required>
+      <input type="number" placeholder="Price per item" id="r_price" required>
+      <button type="button" class="action" onclick="createReceiptPdf()">Create Receipt</button>
+    </form>
+  </section>
+
+  <div class="bottom-nav">
+    <button onclick="goHome()">Home</button>
+    <button onclick="goBack()">Back</button>
+  </div>
+
+  <script>
+    function goHome() {
+      document.querySelectorAll("section, main").forEach(el => el.classList.remove("active"));
+      document.getElementById("homePage").classList.add("active");
+    }
+
+    function goBack() {
+      history.back();
+    }
+
+    function navigate(pageId) {
+      document.querySelectorAll("section, main").forEach(el => el.classList.remove("active"));
+      document.getElementById(pageId).classList.add("active");
+    }
+
+    // --- Original logic unchanged below ---
+    function createTextPdf() {
+      const text = document.getElementById("pdfText").value;
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text(text, 10, 10);
+      doc.save("text.pdf");
+      saveFile("text.pdf", doc.output("blob"));
+    }
+
+    function createImagePdf() {
+      const input = document.getElementById("imageInput");
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      const files = input.files;
+      if (!files.length) return alert("Select image(s) first");
+      const reader = new FileReader();
+      let i = 0;
+
+      function loadImageAndAdd() {
+        if (i >= files.length) {
+          doc.save("images.pdf");
+          saveFile("images.pdf", doc.output("blob"));
+          return;
+        }
+        const file = files[i++];
+        reader.onload = function (e) {
+          const img = new Image();
+          img.onload = () => {
+            doc.addImage(img, "JPEG", 10, 10, 180, 160);
+            if (i < files.length) doc.addPage();
+            loadImageAndAdd();
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+      loadImageAndAdd();
+    }
+
+    async function mergeFiles() {
+      const input = document.getElementById("mergeInput");
+      if (!input.files.length) return alert("Select PDF files first");
+      const mergedPdf = await PDFLib.PDFDocument.create();
+
+      for (let file of input.files) {
+        const bytes = await file.arrayBuffer();
+        const pdf = await PDFLib.PDFDocument.load(bytes);
+        const copiedPages = await mergedPdf.copyPages(pdf, pdf.getPageIndices());
+        copiedPages.forEach(p => mergedPdf.addPage(p));
+      }
+
+      const mergedBytes = await mergedPdf.save();
+      const blob = new Blob([mergedBytes], { type: "application/pdf" });
+      const name = "merged.pdf";
+      saveFile(name, blob);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = name;
+      link.click();
+    }
+
+    async function editPdf() {
+      const fileInput = document.getElementById("editPdfInput");
+      const text = document.getElementById("editText").value;
+      if (!fileInput.files.length) return alert("Upload a PDF first");
+
+      const bytes = await fileInput.files[0].arrayBuffer();
+      const pdfDoc = await PDFLib.PDFDocument.load(bytes);
+      const page = pdfDoc.getPage(0);
+      page.drawText(text, { x: 50, y: 500, size: 16 });
+      const newPdf = await pdfDoc.save();
+      const blob = new Blob([newPdf], { type: "application/pdf" });
+      saveFile("edited.pdf", blob);
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "edited.pdf";
+      link.click();
+    }
+
+    function createReceiptPdf() {
+      const name = document.getElementById("r_name").value;
+      const item = document.getElementById("r_item").value;
+      const qty = document.getElementById("r_qty").value;
+      const price = document.getElementById("r_price").value;
+      const date = document.getElementById("r_date").value;
+
+      const { jsPDF } = window.jspdf;
+      const doc = new jsPDF();
+      doc.text(`Date: ${date}`, 10, 10);
+      doc.text(`Name: ${name}`, 10, 20);
+      doc.text(`Item: ${item}`, 10, 30);
+      doc.text(`Qty: ${qty}`, 10, 40);
+      doc.text(`Price: ₹${price}`, 10, 50);
+      doc.text(`Total: ₹${qty * price}`, 10, 60);
+      doc.save("receipt.pdf");
+      saveFile("receipt.pdf", doc.output("blob"));
+    }
+
+    function saveFile(filename, blob) {
+      const reader = new FileReader();
+      reader.onload = function () {
+        localStorage.setItem(filename, reader.result);
+        loadMyFiles();
+      };
+      reader.readAsDataURL(blob);
+    }
+
+    function loadMyFiles() {
+      const fileList = document.getElementById("fileList");
+      if (!fileList) return;
+      fileList.innerHTML = "";
+      Object.keys(localStorage).forEach(key => {
+        if (key.endsWith(".pdf")) {
+          const li = document.createElement("li");
+          li.textContent = key;
+          const open = document.createElement("button");
+          open.textContent = "Open";
+          open.onclick = () => window.open(localStorage.getItem(key));
+          const del = document.createElement("button");
+          del.textContent = "Delete";
+          del.onclick = () => { localStorage.removeItem(key); loadMyFiles(); };
+          const share = document.createElement("button");
+          share.textContent = "Share";
+          share.onclick = () => navigator.share?.({ title: key, url: localStorage.getItem(key) });
+          li.append(open, share, del);
+          fileList.appendChild(li);
+        }
+      });
+    }
+
+    function privacyPolicy() {
+      alert("This app works offline and stores files only on your device.");
+    }
+
+    function leaveFeedback() {
+      alert("Thanks for your feedback!");
+    }
+
+    window.onload = loadMyFiles;
+  </script>
+</body>
+      </html>
